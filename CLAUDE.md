@@ -39,7 +39,7 @@ For a feature `X`, the package contains:
 - `X.java` — JPA entity extending `common.model.BaseEntity` or `Person`. Exception: composite-key join entities extend `AuditableEntity` with an `@EmbeddedId <X>Id` (`@Embeddable`), and their repository is `JpaRepository<X, XId>`.
 - `XRepository.java` — `JpaRepository<X, UUID>` with custom finders.
 - `XService.java` — `@Service`, implements `common.model.BaseService<X>`, no `@Transactional`, returns `Optional<X>` / `X` / `List<X>` (entities, not DTOs). Does not throw `ResourceNotFoundException`.
-- `XWebFacade.java` — `@Component @Slf4j @RequiredArgsConstructor`, owns `@Transactional`, orchestrates Validator + Service + Mapper, unwraps `Optional` to throw `ResourceNotFoundException`, logs business operations at INFO.
+- `XWebFacade.java` — `@Component @Slf4j @RequiredArgsConstructor`, owns `@Transactional`, orchestrates Validator + Service + Mapper, unwraps `Optional` to throw `<X>NotFoundException`, logs business operations at INFO.
 - `XValidator.java` — `@Component`, semantic/business validation only. Skip the file entirely if the feature has no rules beyond `@Valid` annotations.
 - `XMapper.java` — MapStruct interface; global compiler args (`defaultComponentModel=spring`, `defaultInjectionStrategy=constructor`) make it an auto-wired Spring bean. Composes peer mappers via `@Mapper(uses = {...})`.
 - `XController.java` — `@RestController @RequestMapping("/xs")`, injects ONLY the Facade, takes `XRequestDto` in / returns `XResponseDto` out.
@@ -66,7 +66,7 @@ Do not refactor these as a side effect of unrelated work. Migrating a feature to
 - `common/model/BaseEntity` — UUID PK assigned in `@PrePersist`; `equals`/`hashCode` are Hibernate-proxy-aware (use class identity, not field equality). Don't override them.
 - `common/model/AuditableEntity` — `created_at` / `updated_at` populated by JPA auditing (`config/JpaAuditingConfig` enables it).
 - `exception/GlobalExceptionHandler` — `@RestControllerAdvice` translating `ResourceNotFoundException` (404), `HandlerMethodValidationException` (400), `MethodArgumentTypeMismatchException` (400), `ResponseStatusException`, and generic `RuntimeException`/`Exception` (500) into a uniform `ErrorResponse`. New domain exceptions belong here.
-- `utils/ErrorConstants` — enum of `*_NOT_FOUND` message templates (`MessageFormat`-style). Add a new entry per entity rather than inlining strings.
+- `exception/<X>NotFoundException` — one subclass of `ResourceNotFoundException` per entity, passing an i18n key (`<x>_not_found`) and the id. For a new entity add the subclass plus its key in all three `messages*.properties` files; never pass message text as the key.
 - Read-only collections on entities: see `Major.courses` — the field setter is suppressed (`@Setter(AccessLevel.NONE)`) and the getter returns `Collections.unmodifiableList(...)`. Follow the same pattern for `@OneToMany` collections that shouldn't be reassigned by callers.
 
 ### Coding conventions enforced by `.editorconfig`

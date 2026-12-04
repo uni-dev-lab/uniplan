@@ -1,5 +1,6 @@
 package org.unilab.uniplan.coursegroup;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.any;
@@ -19,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.unilab.uniplan.coursegroup.dto.CourseGroupDto;
 import org.unilab.uniplan.exception.CourseGroupNotFoundException;
+
 
 
 @ExtendWith(MockitoExtension.class)
@@ -69,6 +71,7 @@ class CourseGroupServiceTest {
             () -> courseGroupService.findCourseGroupById(courseGroupId));
 
         assertEquals(COURSE_GROUP_NOT_FOUND_KEY, exception.getMessageKey());
+        assertArrayEquals(new Object[]{courseGroupId}, exception.getArgs());
     }
 
     @Test
@@ -116,6 +119,7 @@ class CourseGroupServiceTest {
             () -> courseGroupService.updateCourseGroup(courseGroupId, courseGroupDTO));
 
         assertEquals(COURSE_GROUP_NOT_FOUND_KEY, exception.getMessageKey());
+        assertArrayEquals(new Object[]{courseGroupId}, exception.getArgs());
         verify(courseGroupRepository, never()).save(any());
     }
 
@@ -137,6 +141,7 @@ class CourseGroupServiceTest {
             () -> courseGroupService.deleteCourseGroup(courseGroupId));
 
         assertEquals(COURSE_GROUP_NOT_FOUND_KEY, exception.getMessageKey());
+        assertArrayEquals(new Object[]{courseGroupId}, exception.getArgs());
         verify(courseGroupRepository, never()).delete(any());
     }
 }

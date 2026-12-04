@@ -44,20 +44,20 @@ public class BuildingController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<BuildingResponseDto> getBuildingById(@PathVariable final UUID id) {
+    public ResponseEntity<BuildingResponseDto> getBuildingById(@PathVariable @NotNull final UUID id) {
         return ResponseEntity.ok(buildingWebFacade.getBuildingById(id));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Void> updateBuilding(
-        @PathVariable final UUID id,
+        @PathVariable @NotNull final UUID id,
         @Valid @NotNull @RequestBody final BuildingRequestDto buildingRequestDto) {
         buildingWebFacade.updateBuilding(id, buildingRequestDto);
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteBuilding(@PathVariable final UUID id) {
+    public ResponseEntity<Void> deleteBuilding(@PathVariable @NotNull final UUID id) {
         buildingWebFacade.deleteBuilding(id);
         return ResponseEntity.noContent().build();
     }

@@ -28,7 +28,7 @@ Merging requires one approval — either from a human with write access or from 
 
 ## Architecture
 
-Spring Boot 4 / Java 25 monolith. Code lives under `org.unilab.uniplan` (note: `unilab`, not `uniplan` as the README diagram suggests). The package layout is **feature-modular**: each domain entity gets its own top-level package and follows the same internal shape.
+Spring Boot 4 / Java 25 monolith. Code lives under `org.unilab.uniplan` (note: `unilab`, not `uniplan`). The package layout is **feature-modular**: each domain entity gets its own top-level package and follows the same internal shape.
 
 ### The standard feature-package shape
 

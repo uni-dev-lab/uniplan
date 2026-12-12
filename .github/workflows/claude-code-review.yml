@@ -9,6 +9,9 @@ run-name: "Claude Code Review — PR #${{ github.event.pull_request.number }}"
 # To re-run without a push, remove and re-add the label. Only users with write
 # access can label PRs.
 #
+# PRs that change `.github/`, `.claude/` or `CLAUDE.md` are never approved by
+# the bot: it only comments, and a human must approve.
+#
 # `pull_request_target` is required: it runs this file and the review rules as
 # they are on `main`, so a PR cannot change what judges it.
 
@@ -32,5 +35,5 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    secrets:
-      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+    # No secrets passed: the shared workflow reads CLAUDE_CODE_OAUTH_TOKEN from
+    # this repo's `ai-reviewer` environment, which only releases it to `main`.

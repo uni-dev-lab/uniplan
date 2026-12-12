@@ -16,7 +16,7 @@ The project uses the Maven wrapper. Use `./mvnw` (Linux/macOS) or `mvnw.cmd` (Wi
 
 CI (`.github/workflows/build.yml`) runs `mvn -B clean verify` on PRs against `main`. Tests must pass for merge.
 
-Merging requires one approval — either from a human with write access or from the built-in `github-actions[bot]` (code-owner review is not required, since the Actions bot can't be a code owner). Adding the `ready4review` label to a PR runs `.github/workflows/claude-code-review.yml`, which calls the org-wide shared workflow in `uni-dev-lab/.github` (`pull_request_target`, so the workflow and review rules always come from `main`), and every push re-runs it while the label stays on: it runs `/review-pr` and posts the result as the bot — APPROVE when there are no Critical/Important findings, otherwise a COMMENT review with inline comments. Stale approvals are dismissed on push.
+Merging requires one approval — either from a human with write access or from the built-in `github-actions[bot]` (code-owner review is not required, since the Actions bot can't be a code owner). Adding the `ready4review` label to a PR runs `.github/workflows/claude-code-review.yml`, which calls the org-wide shared workflow in `uni-dev-lab/.github` (`pull_request_target`, so the workflow and review rules always come from `main`), and every push re-runs it while the label stays on: it runs `/review-pr` and posts the result as the bot — APPROVE when there are no Critical/Important findings, otherwise a COMMENT review with inline comments. Stale approvals are dismissed on push. PRs that change `.github/`, `.claude/` or `CLAUDE.md` are never approved by the bot — it only comments, and a human must approve.
 
 ## Runtime configuration
 

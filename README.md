@@ -40,10 +40,10 @@ higher education institution.
 ## Installation and Run
 
 ###  Prerequisites
-Before you can run **uniplan**, make sure you have  the following installed:
+Before you can run **uniplan**, make sure you have the following installed:
 
-- **IDE**: Visual Studio Code,IntelliJ or other
-- **Java Development Kit (JDK)** version 21  
+- **IDE**: Visual Studio Code, IntelliJ or other
+- **Java Development Kit (JDK)** version 25  
   [Download JDK](https://www.oracle.com/java/technologies/downloads/)
 - **Maven** (for building and running the project)  
   [Download Maven](https://maven.apache.org/download.cgi)

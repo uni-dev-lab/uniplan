@@ -35,5 +35,8 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    # No secrets passed: the shared workflow reads CLAUDE_CODE_OAUTH_TOKEN from
-    # this repo's `ai-reviewer` environment, which only releases it to `main`.
+    # The shared workflow reads CLAUDE_CODE_OAUTH_TOKEN from this repo's
+    # `ai-reviewer` environment, which only releases it to `main`. A called
+    # workflow sees no secrets unless the caller passes them, so `inherit` is
+    # required for the environment secret to reach it.
+    secrets: inherit

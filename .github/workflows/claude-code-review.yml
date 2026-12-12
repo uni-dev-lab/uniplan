@@ -10,7 +10,7 @@ run-name: "Claude Code Review — PR #${{ github.event.pull_request.number }}"
 #
 # How it works:
 #
-# 1. Opt-in. Adding the `ai-review` label to a PR triggers a review. While the
+# 1. Opt-in. Adding the `ready4review` label to a PR triggers a review. While the
 #    label stays on, every push re-runs it (stale approvals are dismissed on
 #    push, so each new commit needs a new approval). Remove the label to stop.
 #    Only users with write access can label PRs, so only they can cause token
@@ -34,12 +34,13 @@ run-name: "Claude Code Review — PR #${{ github.event.pull_request.number }}"
 # REQUIRED ONE-TIME REPO SETUP:
 #   - Settings → Actions → General → Workflow permissions:
 #       "Allow GitHub Actions to create and approve pull requests": on.
-#       (If it is greyed out, enable it at the organization level first.)
+#       This is the repo setting. It is greyed out until the org allows it:
+#       Org Settings → Actions → General → Workflow permissions, same checkbox.
 #   - Settings → Environments → `ai-reviewer`:
 #       Deployment branches: `main` only.
 #       Secret: CLAUDE_CODE_OAUTH_TOKEN. Keep it environment-scoped, not a repo
 #       secret, so a workflow on another branch cannot read it.
-#   - Label `ai-review`.
+#   - Label `ready4review` (already exists).
 #   - Branch protection / ruleset on `main`:
 #       required approvals: 1, "Require review from Code Owners": OFF (the
 #       Actions bot cannot be a code owner),
@@ -63,9 +64,9 @@ concurrency:
 jobs:
   claude-review:
     if: >-
-      (github.event.action == 'labeled' && github.event.label.name == 'ai-review')
+      (github.event.action == 'labeled' && github.event.label.name == 'ready4review')
       || (github.event.action == 'synchronize'
-          && contains(github.event.pull_request.labels.*.name, 'ai-review'))
+          && contains(github.event.pull_request.labels.*.name, 'ready4review'))
     runs-on: ubuntu-latest
     environment: ai-reviewer
     permissions:
@@ -103,8 +104,10 @@ jobs:
           github_token: ${{ github.token }}
           # Headless runs are default-deny: every tool the prompt uses must be
           # allow-listed. Read-only git/gh only — Claude posts nothing itself.
+          # `opus` is an alias for the latest Opus model, so no bump is needed
+          # when a new version ships.
           claude_args: >-
-            --model claude-sonnet-5-5
+            --model opus
             --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git rev-parse:*),Task,Agent,Read,Glob,Grep,Skill,Write"
           prompt: |
             You are orchestrating a code review of PR #${{ github.event.pull_request.number }} in ${{ github.repository }}.

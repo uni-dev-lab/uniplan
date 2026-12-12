@@ -58,7 +58,7 @@ on:
       - main
 
 concurrency:
-  group: ai-review-${{ github.event.pull_request.number }}
+  group: claude-review-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
@@ -127,12 +127,12 @@ jobs:
             This run is review-only: do not edit source files, commit, push, or post
             anything to GitHub. Write exactly two files and nothing else:
 
-            1. `.ai-review/review.md` — the consolidated Step 5 block (from
+            1. `.review-output/review.md` — the consolidated Step 5 block (from
                `## Code Review:` through the closing `---`), with the section headings
                exactly as the skill specifies. The merge verdict is derived from the
                "Critical (must fix)" and "Important (should fix)" sections.
 
-            2. `.ai-review/comments.json` — a JSON array with one inline comment per
+            2. `.review-output/comments.json` — a JSON array with one inline comment per
                Critical and Important finding, anchored to a line that appears in the
                PR diff (new side):
                [{"path": "src/main/java/...", "line": 42, "side": "RIGHT", "body": "**Critical:** ..."}]
@@ -144,8 +144,8 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: ai-review
-          path: .ai-review/
+          name: review-output
+          path: .review-output/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -166,14 +166,14 @@ jobs:
         uses: actions/download-artifact@v4
         continue-on-error: true
         with:
-          name: ai-review
-          path: ai-review
+          name: review-output
+          path: review-output
 
       - name: Post review
         run: |
           set -euo pipefail
-          review_file=ai-review/review.md
-          comments_file=ai-review/comments.json
+          review_file=review-output/review.md
+          comments_file=review-output/comments.json
 
           # Prints the non-blank body of a "### <heading>" section, or __MISSING__.
           section() {

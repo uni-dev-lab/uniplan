@@ -65,7 +65,8 @@ cd uniplan
 # Modular package structure
 # Every package model has the same structure
 uniplan/
-├── src/main/java/org/uniplan/
+├── src/main/java/org/unilab/uniplan/
+│ ├── building/ # Model package
 │ ├── category/ # Model package
 │       ├── dto/ # Dtos folder
 │       ├── Mapper
@@ -91,7 +92,8 @@ uniplan/
 │ ├── roomcategory/ # Model package
 │ ├── student/# Model package
 │ ├── studentgroup/ # Model package
-│ └── university/ # Model package
+│ ├── university/ # Model package
+│ └── utils/ # Shared helpers (error message templates)
 │
 ├── src/main/resources/ 
 ├── src/test/ 

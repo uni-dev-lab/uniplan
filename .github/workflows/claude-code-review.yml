@@ -1,66 +1,73 @@
 name: Claude Code Review
 run-name: "Claude Code Review — PR #${{ github.event.pull_request.number }}"
 
-# Gandalf — the AI reviewer as a GitHub user.
+# AI reviewer, posting as the built-in `github-actions[bot]`.
 #
-# `uniplan-gandalf` is a machine user and a member of @uni-dev-lab/reviewers,
-# so its approval satisfies "Require review from Code Owners" exactly like a
-# human codeowner's. A PR merges with an approval from EITHER a human codeowner
-# OR the bot — plain GitHub branch protection, no custom statuses.
+# The bot approves with the workflow's own GITHUB_TOKEN, and that approval
+# counts toward the branch protection's "1 approval". A PR merges with an
+# approval from EITHER a human OR the bot — plain GitHub branch protection, no
+# custom statuses.
 #
 # How it works:
 #
-# 1. Opt-in. Requesting `uniplan-gandalf` as a reviewer (sidebar, or
-#    "re-request review" after a push) triggers this workflow. Nothing else does.
-#    Only users with write access can request reviewers, so only they can cause
-#    token spend.
+# 1. Opt-in. Adding the `ai-review` label to a PR triggers a review. While the
+#    label stays on, every push re-runs it (stale approvals are dismissed on
+#    push, so each new commit needs a new approval). Remove the label to stop.
+#    Only users with write access can label PRs, so only they can cause token
+#    spend. To re-run without a push, remove and re-add the label.
 #
 # 2. Verdict. The bot APPROVES when the review has no Critical or Important
 #    findings, otherwise it posts a COMMENT review with inline comments. It never
 #    uses REQUEST_CHANGES — that would block merge until the bot itself approves,
-#    and a human codeowner could no longer override it. Stale approvals are
-#    dismissed on push by branch protection, so every new commit needs a new
-#    approval.
+#    and a human could no longer override it.
 #
 # 3. Trust boundary. `pull_request_target` runs this workflow as it exists on
 #    `main`, so a PR cannot edit the workflow, the reviewer agent, the skill or
 #    the rules that judge it. The PR head is checked out into `pr-head/` as DATA:
 #    it is read by Claude and never built or executed. Do not add build/test
 #    steps against `pr-head/` — with `pull_request_target` that would hand the
-#    PR author the secrets below.
+#    PR author the secrets and the write token below.
 #
-# 4. Isolation. Claude runs in one job; the bot token is used only in a separate
-#    `publish` job that receives the review as an artifact. Nothing Claude does in
-#    its job can reach the bot token.
+# 4. Isolation. Claude runs in a job whose token is read-only; only the separate
+#    `publish` job, which never runs Claude, gets `pull-requests: write`.
 #
 # REQUIRED ONE-TIME REPO SETUP:
-#   - Machine user `uniplan-gandalf`: member of @uni-dev-lab/reviewers (write
-#     access). Create a fine-grained PAT for it on this repo:
-#     Pull requests: read & write, Contents: read.
+#   - Settings → Actions → General → Workflow permissions:
+#       "Allow GitHub Actions to create and approve pull requests": on.
+#       (If it is greyed out, enable it at the organization level first.)
 #   - Settings → Environments → `ai-reviewer`:
 #       Deployment branches: `main` only.
-#       Secrets: CLAUDE_CODE_OAUTH_TOKEN, GANDALF_TOKEN (the bot's PAT).
+#       Secret: CLAUDE_CODE_OAUTH_TOKEN. Keep it environment-scoped, not a repo
+#       secret, so a workflow on another branch cannot read it.
+#   - Label `ai-review`.
 #   - Branch protection / ruleset on `main`:
-#       required approvals: 1, "Require review from Code Owners": on,
+#       required approvals: 1, "Require review from Code Owners": OFF (the
+#       Actions bot cannot be a code owner),
 #       "Dismiss stale pull request approvals when new commits are pushed": on,
 #       required status checks: `build`.
 #
-# If the machine user is renamed, update the login in the `if:` below.
+# Known trade-off: anyone with write access can push a workflow on their own
+# branch that uses GITHUB_TOKEN to approve their own PR. Accepted for a small,
+# trusted team; use a machine user that is a code owner if that changes.
 
 on:
   pull_request_target:
-    types: [review_requested]
+    types: [labeled, synchronize]
     branches:
       - main
 
+concurrency:
+  group: ai-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   claude-review:
-    if: github.event.requested_reviewer.login == 'uniplan-gandalf'
+    if: >-
+      (github.event.action == 'labeled' && github.event.label.name == 'ai-review')
+      || (github.event.action == 'synchronize'
+          && contains(github.event.pull_request.labels.*.name, 'ai-review'))
     runs-on: ubuntu-latest
     environment: ai-reviewer
-    concurrency:
-      group: ai-review-${{ github.event.pull_request.number }}
-      cancel-in-progress: true
     permissions:
       contents: read
       pull-requests: read
@@ -97,12 +104,12 @@ jobs:
           # Headless runs are default-deny: every tool the prompt uses must be
           # allow-listed. Read-only git/gh only — Claude posts nothing itself.
           claude_args: >-
-            --model claude-opus-5
-            --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git rev-parse:*),Task,Read,Glob,Grep,Skill,Write"
+            --model claude-sonnet-5-5
+            --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git rev-parse:*),Task,Agent,Read,Glob,Grep,Skill,Write"
           prompt: |
             You are orchestrating a code review of PR #${{ github.event.pull_request.number }} in ${{ github.repository }}.
-            Your verdict is posted as an approving (or non-approving) review from the
-            `uniplan-gandalf` account, and an approval lets the PR merge.
+            Your verdict is posted as an approving (or non-approving) review, and an
+            approval lets the PR merge.
 
             Run the project's `/review-pr` skill against this PR. The skill is defined
             in `.claude/skills/review-pr/SKILL.md` — read it and follow its steps.
@@ -143,10 +150,10 @@ jobs:
     needs: claude-review
     if: ${{ !cancelled() && needs.claude-review.result != 'skipped' }}
     runs-on: ubuntu-latest
-    environment: ai-reviewer
-    permissions: {}
+    permissions:
+      pull-requests: write
     env:
-      GH_TOKEN: ${{ secrets.GANDALF_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -159,7 +166,7 @@ jobs:
           name: ai-review
           path: ai-review
 
-      - name: Post review as Gandalf
+      - name: Post review
         run: |
           set -euo pipefail
           review_file=ai-review/review.md

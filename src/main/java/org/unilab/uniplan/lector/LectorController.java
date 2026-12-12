@@ -1,13 +1,14 @@
 package org.unilab.uniplan.lector;
 
-import static org.springframework.http.ResponseEntity.ok;
-
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort.Direction;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -18,49 +19,52 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.unilab.uniplan.lector.dto.LectorDto;
+import org.unilab.uniplan.common.dto.PageResponseDto;
+import org.unilab.uniplan.lector.dto.LectorFilterDto;
 import org.unilab.uniplan.lector.dto.LectorRequestDto;
 import org.unilab.uniplan.lector.dto.LectorResponseDto;
 
 @RestController
 @RequestMapping("/lectors")
 @RequiredArgsConstructor
-@Tag(name = "Lectors", description = "Manage lecturers with contact information and associated faculties")
+@Tag(name = "Lectors", description =
+    "Manage lecturers with contact information and associated faculties")
 public class LectorController {
 
-    private final LectorService lectorService;
-    private final LectorMapper lectorMapper;
+    private final LectorWebFacade lectorWebFacade;
 
     @PostMapping
-    public ResponseEntity<LectorResponseDto> createLector(@Valid @NotNull @RequestBody final LectorRequestDto lectorRequestDto) {
-        final LectorDto lectorDto = lectorService.createLector(lectorMapper.toInternalDto(lectorRequestDto));
-
-        return new ResponseEntity<>(lectorMapper.toResponseDto(lectorDto), HttpStatus.CREATED);
+    public ResponseEntity<LectorResponseDto> createLector(
+        @Valid @NotNull @RequestBody final LectorRequestDto lectorRequestDto) {
+        final LectorResponseDto response = lectorWebFacade.createLector(lectorRequestDto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping
-    public List<LectorResponseDto> getAllLectors() {
-        return lectorMapper.toResponseDtoList(lectorService.getAllLectors());
+    public ResponseEntity<PageResponseDto<LectorResponseDto>> getAllLectors(
+        @ParameterObject @PageableDefault(
+            sort = {"firstName", "id"},
+            direction = Direction.ASC) final Pageable pageable,
+        @Valid @ParameterObject final LectorFilterDto filter) {
+        return ResponseEntity.ok(lectorWebFacade.getAllLectors(filter, pageable));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<LectorResponseDto> getLectorById(@NotNull @PathVariable UUID id) {
-        final LectorDto lectorDto = lectorService.getLectorById(id);
-
-        return ok(lectorMapper.toResponseDto(lectorDto));
+    public ResponseEntity<LectorResponseDto> getLectorById(@PathVariable final UUID id) {
+        return ResponseEntity.ok(lectorWebFacade.getLectorById(id));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<LectorResponseDto> updateLector(@NotNull @PathVariable UUID id, @Valid @NotNull @RequestBody LectorRequestDto lectorRequestDto) {
-        final LectorDto lectorDto =lectorMapper.toInternalDto(lectorRequestDto);
+    public ResponseEntity<LectorResponseDto> updateLector(
+        @PathVariable final UUID id,
+        @Valid @NotNull @RequestBody final LectorRequestDto lectorRequestDto) {
 
-        return ok(lectorMapper.toResponseDto(lectorService.updateLector(id, lectorDto)));
+        return ResponseEntity.ok(lectorWebFacade.updateLector(id, lectorRequestDto));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteLector(@NotNull @PathVariable UUID id) {
-        lectorService.deleteLector(id);
-
+    public ResponseEntity<Void> deleteLector(@PathVariable final UUID id) {
+        lectorWebFacade.deleteLectorById(id);
         return ResponseEntity.noContent().build();
     }
 }

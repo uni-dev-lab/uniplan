@@ -9,6 +9,9 @@ run-name: "Claude Code Review — PR #${{ github.event.pull_request.number }}"
 # To re-run without a push, remove and re-add the label. Only users with write
 # access can label PRs.
 #
+# The review starts only after the `build` check has passed on the PR's head
+# commit. If the build fails, no review is posted; push a fix to try again.
+#
 # PRs that change `.github/`, `.claude/` or `CLAUDE.md` are never approved by
 # the bot: it only comments, and a human must approve.
 #
@@ -32,7 +35,11 @@ jobs:
       || (github.event.action == 'synchronize'
           && contains(github.event.pull_request.labels.*.name, 'ready4review'))
     uses: uni-dev-lab/.github/.github/workflows/claude-code-review.yml@main
+    with:
+      # Job name of the build check that must pass before the review starts.
+      build-check: build
     permissions:
+      checks: read
       contents: read
       pull-requests: write
     # The shared workflow reads CLAUDE_CODE_OAUTH_TOKEN from this repo's

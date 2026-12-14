@@ -1,9 +1,9 @@
 package org.unilab.uniplan.studentgroup;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.never;
@@ -19,11 +19,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.unilab.uniplan.exception.ResourceNotFoundException;
+import org.unilab.uniplan.exception.StudentGroupNotFoundException;
 import org.unilab.uniplan.studentgroup.dto.StudentGroupDto;
 
 @ExtendWith(MockitoExtension.class)
 class StudentGroupServiceTest {
+
+    private static final String STUDENT_GROUP_NOT_FOUND_KEY = "student_group_not_found";
 
     @InjectMocks
     private StudentGroupService studentGroupService;
@@ -74,8 +76,8 @@ class StudentGroupServiceTest {
         when(studentGroupMapper.toDto(studentGroup)).thenReturn(studentGroupDTO);
 
         StudentGroupDto result = studentGroupService.updateStudentGroup(studentId,
-                                                                                  groupId,
-                                                                                  studentGroupDTO);
+                                                                        groupId,
+                                                                        studentGroupDTO);
 
         assertEquals(studentId, result.studentId());
         assertEquals(groupId, result.courseGroupId());
@@ -83,15 +85,15 @@ class StudentGroupServiceTest {
     }
 
     @Test
-    void updateStudentGroupShouldReturnEmptyIfNotFound() {
+    void updateStudentGroupShouldThrowIfNotFound() {
         when(studentGroupRepository.findById(studentGroupId)).thenReturn(Optional.empty());
 
-        ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class,
-                                                           () -> studentGroupService.updateStudentGroup(
-                                                               studentId,
-                                                               groupId,
-                                                               studentGroupDTO));
-        assertTrue(exception.getMessage().contains(String.valueOf(studentGroupId)));
+        StudentGroupNotFoundException exception = assertThrows(
+            StudentGroupNotFoundException.class,
+            () -> studentGroupService.updateStudentGroup(studentId, groupId, studentGroupDTO));
+
+        assertEquals(STUDENT_GROUP_NOT_FOUND_KEY, exception.getMessageKey());
+        assertArrayEquals(new Object[]{studentGroupId}, exception.getArgs());
         verify(studentGroupRepository, never()).save(any());
     }
 
@@ -108,10 +110,12 @@ class StudentGroupServiceTest {
     void deleteStudentGroupShouldThrowIfNotExists() {
         when(studentGroupRepository.findById(studentGroupId)).thenReturn(Optional.empty());
 
-        ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
-            studentGroupService.deleteStudentGroup(studentId, groupId));
+        StudentGroupNotFoundException exception = assertThrows(
+            StudentGroupNotFoundException.class,
+            () -> studentGroupService.deleteStudentGroup(studentId, groupId));
 
-        assertTrue(exception.getMessage().contains(String.valueOf(studentGroupId)));
+        assertEquals(STUDENT_GROUP_NOT_FOUND_KEY, exception.getMessageKey());
+        assertArrayEquals(new Object[]{studentGroupId}, exception.getArgs());
         verify(studentGroupRepository, never()).delete(any());
     }
 
@@ -121,22 +125,22 @@ class StudentGroupServiceTest {
         when(studentGroupMapper.toDto(studentGroup)).thenReturn(studentGroupDTO);
 
         StudentGroupDto result = studentGroupService.findStudentGroupById(studentId,
-                                                                                    groupId);
+                                                                          groupId);
 
         assertEquals(studentId, result.studentId());
         assertEquals(groupId, result.courseGroupId());
     }
 
     @Test
-    void findStudentGroupByIdShouldReturnEmptyIfNotFound() {
+    void findStudentGroupByIdShouldThrowIfNotFound() {
         when(studentGroupRepository.findById(studentGroupId)).thenReturn(Optional.empty());
 
-        ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class,
-                                                           () -> studentGroupService.findStudentGroupById(
-                                                               studentId,
-                                                               groupId));
+        StudentGroupNotFoundException exception = assertThrows(
+            StudentGroupNotFoundException.class,
+            () -> studentGroupService.findStudentGroupById(studentId, groupId));
 
-        assertTrue(exception.getMessage().contains(String.valueOf(studentGroupId)));
+        assertEquals(STUDENT_GROUP_NOT_FOUND_KEY, exception.getMessageKey());
+        assertArrayEquals(new Object[]{studentGroupId}, exception.getArgs());
     }
 
     @Test

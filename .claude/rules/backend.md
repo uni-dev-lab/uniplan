@@ -23,7 +23,7 @@ uniplan is migrating to a Facade architecture. **All new feature work must use t
 - Orchestrates business logic across one or more Services.
 - **Owns `@Transactional`** (writes) and `@Transactional(readOnly = true)` (reads). Never on Services or Repositories.
 - Calls a dedicated `<Feature>Validator` component for semantic (business) validation when business rules go beyond Jakarta annotations.
-- Handles `Optional` from Services / Repositories — throws `ResourceNotFoundException` (with the matching `ErrorConstants.*_NOT_FOUND.getMessage(id)`) if absent. The Service no longer throws this; that responsibility moves up to the Facade.
+- Handles `Optional` from Services / Repositories — throws the matching `<X>NotFoundException` (e.g. `new ProgramNotFoundException(id)`) if absent. The Service no longer throws this; that responsibility moves up to the Facade.
 - Converts entities↔DTOs via MapStruct.
 - Logs business operations at INFO level (`log.info("Creating major {}", request.majorName())`).
 - Annotated: `@Component`, `@Slf4j`, `@RequiredArgsConstructor`.
@@ -43,7 +43,7 @@ uniplan is migrating to a Facade architecture. **All new feature work must use t
 - Used when validation goes beyond Jakarta annotations (e.g. "this faculty must already exist", "this major name is unique within the faculty", "this date range cannot overlap an existing program").
 - Annotated: `@Component`, `@RequiredArgsConstructor`.
 - Named `<Feature>Validator`, lives in the feature package alongside the Facade.
-- Methods are verbs that throw on failure: `validateForCreate(request)`, `validateForUpdate(id, request)`, `validateExists(id)`. Failure throws an exception that `GlobalExceptionHandler` already maps (e.g. `ResourceNotFoundException` for missing FK targets, a future `BusinessValidationException` for rule violations).
+- Methods are verbs that throw on failure: `validateForCreate(request)`, `validateForUpdate(id, request)`, `validateExists(id)`. Failure throws an exception that `GlobalExceptionHandler` already maps (e.g. `FacultyNotFoundException` for missing FK targets, a future `BusinessValidationException` for rule violations).
 - Called by the Facade as the first thing in the method body, before any Service call.
 - Skip the Validator class entirely when a feature has no semantic rules beyond `@Valid` annotations on the request DTO. Don't create empty placeholders.
 
@@ -159,7 +159,7 @@ Rules:
 | `RuntimeException` (catch-all)         | 500         | Unhandled runtime                         |
 | `Exception` (final catch-all)          | 500         | Anything else                             |
 
-New domain exceptions belong in `org.unilab.uniplan.exception` and need a matching `@ExceptionHandler` method in `GlobalExceptionHandler`. Not-found message templates live in `utils.ErrorConstants` (enum, `MessageFormat`-style placeholders) — add an entry per entity rather than inlining the message.
+New domain exceptions belong in `org.unilab.uniplan.exception` and need a matching `@ExceptionHandler` method in `GlobalExceptionHandler`. Not-found exceptions are the exception to this: add an `<X>NotFoundException` that extends `ResourceNotFoundException` and passes an i18n key plus the id (`super("program_not_found", id)`), and add the key (with `{0}` for the id) to all three `messages*.properties` files. The existing `ResourceNotFoundException` handler resolves it. Never pass message text as the key.
 
 ## Java Code Style
 
@@ -248,8 +248,7 @@ public class ProgramWebFacade {
     @Transactional(readOnly = true)
     public ProgramResponseDto getProgramById(final UUID id) {
         final Program program = programService.getById(id)
-            .orElseThrow(() -> new ResourceNotFoundException(
-                ErrorConstants.PROGRAM_NOT_FOUND.getMessage(String.valueOf(id))));
+            .orElseThrow(() -> new ProgramNotFoundException(id));
 
         return programMapper.toResponseDto(program);
     }
@@ -257,8 +256,7 @@ public class ProgramWebFacade {
     @Transactional
     public void deleteProgram(final UUID id) {
         final Program program = programService.getById(id)
-            .orElseThrow(() -> new ResourceNotFoundException(
-                ErrorConstants.PROGRAM_NOT_FOUND.getMessage(String.valueOf(id))));
+            .orElseThrow(() -> new ProgramNotFoundException(id));
 
         programService.delete(program);
     }
@@ -288,8 +286,7 @@ public class ProgramValidator {
 
     private void validateFacultyExists(final UUID facultyId) {
         if (!facultyRepository.existsById(facultyId)) {
-            throw new ResourceNotFoundException(
-                ErrorConstants.FACULTY_NOT_FOUND.getMessage(String.valueOf(facultyId)));
+            throw new FacultyNotFoundException(facultyId);
         }
     }
 
